@@ -1,0 +1,205 @@
+@baseUrl = http://localhost:5294
+@userId = 3b48f390-04f7-4e8b-82a1-006923a1ae20
+@validToken = my-secret-token
+
+# ---------------------------------------------------------------------------
+# POST /api/auth/token  — obtain a token
+# Run this first, then copy the token value into @validToken above.
+# ---------------------------------------------------------------------------
+
+### Login with valid credentials
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "password123"
+}
+
+###
+
+### Login – 401: wrong password
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "wrongpassword"
+}
+
+###
+
+# ---------------------------------------------------------------------------
+# Authentication tests
+# ---------------------------------------------------------------------------
+
+### 401 – No Authorization header
+GET {{baseUrl}}/api/users
+Accept: application/json
+
+###
+
+### 401 – Malformed header (missing Bearer scheme)
+GET {{baseUrl}}/api/users
+Accept: application/json
+Authorization: {{validToken}}
+
+###
+
+### 401 – Wrong token
+GET {{baseUrl}}/api/users
+Accept: application/json
+Authorization: Bearer wrong-token
+
+###
+
+# ---------------------------------------------------------------------------
+# GET /api/users  — paginated list
+# ---------------------------------------------------------------------------
+
+### Get first page (default: page=1, pageSize=10)
+GET {{baseUrl}}/api/users
+Accept: application/json
+Authorization: Bearer {{validToken}}
+
+###
+
+### Get second page with a custom page size
+GET {{baseUrl}}/api/users?page=2&pageSize=5
+Accept: application/json
+Authorization: Bearer {{validToken}}
+
+###
+
+# ---------------------------------------------------------------------------
+# GET /api/users/{id}
+# ---------------------------------------------------------------------------
+
+### Get a user by ID
+GET {{baseUrl}}/api/users/{{userId}}
+Accept: application/json
+Authorization: Bearer {{validToken}}
+
+###
+
+### Get a user by ID – 404 (non-existent)
+GET {{baseUrl}}/api/users/00000000-0000-0000-0000-000000000000
+Accept: application/json
+Authorization: Bearer {{validToken}}
+
+###
+
+# ---------------------------------------------------------------------------
+# POST /api/users  — create
+# ---------------------------------------------------------------------------
+
+### Create a new user (valid)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "Alice Smith",
+  "age": 30,
+  "email": "alice.smith@example.com"
+}
+
+###
+
+### Create – 400: missing name
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "",
+  "age": 25,
+  "email": "noname@example.com"
+}
+
+###
+
+### Create – 400: invalid email
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "Bob",
+  "age": 25,
+  "email": "not-an-email"
+}
+
+###
+
+### Create – 400: age out of range
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "Charlie",
+  "age": 200,
+  "email": "charlie@example.com"
+}
+
+###
+
+# ---------------------------------------------------------------------------
+# PUT /api/users/{id}  — update
+# ---------------------------------------------------------------------------
+
+### Update a user by ID (valid)
+PUT {{baseUrl}}/api/users/{{userId}}
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "Alice Johnson",
+  "age": 31,
+  "email": "alice.johnson@example.com"
+}
+
+###
+
+### Update – 400: name too short
+PUT {{baseUrl}}/api/users/{{userId}}
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "A",
+  "age": 31,
+  "email": "alice.johnson@example.com"
+}
+
+###
+
+### Update – 404: non-existent user
+PUT {{baseUrl}}/api/users/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+Authorization: Bearer {{validToken}}
+
+{
+  "name": "Ghost",
+  "age": 40,
+  "email": "ghost@example.com"
+}
+
+###
+
+# ---------------------------------------------------------------------------
+# DELETE /api/users/{id}
+# ---------------------------------------------------------------------------
+
+### Delete a user by ID
+DELETE {{baseUrl}}/api/users/{{userId}}
+Authorization: Bearer {{validToken}}
+
+###
+
+### Delete – 404: non-existent user
+DELETE {{baseUrl}}/api/users/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{validToken}}
+
+###
